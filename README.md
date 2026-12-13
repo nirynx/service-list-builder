@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ service-list-builder v2.0
+# service-list-builder v2.0
 
 **Strip Windows down to the bare metal without losing your mind.**
 
