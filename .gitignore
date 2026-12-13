@@ -1,3 +1,6 @@
 *.pyc
+__pycache__/
 service_list_builder/build
+service_list_builder/backups
 /build
+/backups

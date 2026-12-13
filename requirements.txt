@@ -1,1 +1,4 @@
-pypiwin32==223
+# No third-party runtime packages required!
+# Uses Python standard library (ctypes, winreg, tkinter).
+# Optional (only needed to compile standalone .exe):
+# pyinstaller>=6.0

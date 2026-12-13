@@ -1,116 +1,76 @@
-# service-list-builder
+<div align="center">
 
-[![Downloads](https://img.shields.io/github/downloads/valleyofdoom/service-list-builder/total.svg)](https://github.com/valleyofdoom/service-list-builder/releases)
+# ⚡ service-list-builder v2.0
 
-I am not responsible for damage caused to computer. This tool is powerful and for advanced users only. There is a risk of damaging your operating system if you disable core services that are required for Windows to function correctly. It is your responsibility to use suitable service configurations for your specific operating system. If you would like to re-build the scripts, ensure to run the generated ``Services-Enable.bat`` script beforehand as the tool relies on the current state of services for building future scripts.
+**Strip Windows down to the bare metal without losing your mind.**
 
-## Usage and Program Logic
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![Platform: Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6.svg?logo=windows&logoColor=white)](#)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-34d399.svg)](#)
 
-- Download the latest release from the [releases tab](https://github.com/valleyofdoom/service-list-builder/releases)
+*An upgraded, INI-driven fork of [valleyofdoom/service-list-builder](https://github.com/valleyofdoom/service-list-builder).*
 
-- Open ``lists.ini`` in a text editor
+</div>
 
-  - Every user-mode service **NOT** specified in the ``[enabled_services]`` section will get disabled. This section acts as whitelist of user-mode services **NOT** to disable
+---
 
-  - Individual services to disable can be explicitly specified in the ``[individual_disabled_services]`` section. This section does not follow the *disable all except* logic. Only the services specified in this section will get disabled. This is useful in situations where the user only needs to disable a few user-mode services instead of using the *batch* approach with ``[enabled_services]`` or you would like to disable kernel-mode services at all
+Windows ships with hundreds of background services, telemetry tasks, ETW loggers, and split `svchost.exe` processes chewing through RAM and CPU cycles. **service-list-builder v2.0** keeps the exact `.ini` whitelist/blacklist workflow from the original tool, wraps it in a clean dark-mode desktop UI, adds aggressive process-cutting options, and protects your setup with an automatic baseline backup so you can always roll back.
 
-  - Paths to folders or binaries can be specified in the ``[rename_binaries]`` section. The logic behind this is that when a binary gets renamed to anything other than its original file name, it will not run. Exclude the drive letter from the path as it is handled by the script. For example, ``C:\folder\program.exe`` should be written as ``\folder\program.exe``
+> **Heads up:** Disabling core Windows services can break features or prevent booting if you get too trigger-happy. Keep a Windows recovery USB around, and never blindly run someone else's aggressive config without checking what you actually use.
 
-- Pass ``lists.ini`` as an argument to the program through the command-line with the command below to build the scripts
+---
 
-  ```bat
-  service-list-builder --config lists.ini
-  ```
+## What's inside
 
-- The scripts will be built in the ``build`` folder. [NSudo](https://github.com/M2Team/NSudo) is required to run the scripts with ``Enable All Privileges`` option enabled to prevent errors when writing to registry and renaming files. It is included in the release
+| Feature | How it helps |
+| :--- | :--- |
+| **Dark Desktop UI** | Browse every service and kernel driver, filter by running/3rd-party, and toggle `Keep` or `Disable` without guessing registry paths. |
+| **100% INI-Driven** | Load, edit, and export `lists.ini` directly. Includes [`student_minimal.ini`](student_minimal.ini) targeting ~45–65 Task Manager processes while keeping Wi-Fi, Eduroam, audio, webcam, Bluetooth, and printing alive. |
+| **Aggressive Stripping** | Supports `[disabled_drivers]`, `[ifeo_block]`, `[disabled_tasks]`, `[disabled_autologgers]`, `[rename_binaries]`, and `svchost_merge` (`SvcHostSplitThresholdInKB`). |
+| **Immutable Baseline** | Saves your stock Windows state to `backups/baseline_snapshot.json` before touching anything, so rebuilding scripts never overwrites your restore point. |
+| **Self-Elevating Scripts** | Generated `.bat` files auto-elevate via `NSudoLG.exe` (`TrustedInstaller`), scrub `LowerFilters`/`UpperFilters`, and prompt cleanly before rebooting. |
+| **Zero Dependencies** | Runs natively on Python 3.10+ (`ctypes`, `winreg`, `tkinter`). No `pywin32` install headaches. |
 
-<!-- ## Example
+---
 
-<img src="/assets/img/lists.png" width="1000"> -->
+## Quick Tutorial
 
-## Restoring Services Offline
+1. **Launch the app** by double-clicking `Launch-ServiceListBuilder.bat` (it asks for Administrator rights automatically), or run `python service_list_builder\main.py` in a terminal.
+2. **Load a config** by clicking **Import INI** in the top right. Pick `service_list_builder\lists.ini` to start from scratch, or try `student_minimal.ini` for a daily-driver laptop setup.
+3. **Review your hardware** in the **Services** tab. Switch the filter dropdown to **3rd-Party** and double-click any OEM, GPU, audio, or touchpad service you want to keep (`Space` or `Enter` toggles too).
+4. **Tweak aggressive extras (optional)** under the **Advanced & Extras** tab to toggle `Merge svchost.exe`, privacy tweaks, IFEO EXE blocks, or scheduled tasks.
+5. **Generate & apply** by clicking **Generate Scripts** in the bottom right. Your `Services-Disable.bat`, `Services-Enable.bat`, and `Services-Restore-Baseline.bat` scripts are built into a timestamped folder inside `build/` alongside `NSudoLG.exe`. Run `Services-Disable.bat` (or use **Apply / Restore ▾ → Run Disable Script Now**) and reboot.
 
-> [!IMPORTANT]
-> The methodology is only applicable to scripts built with service-list-builder v1.0.0 and above.
+<details>
+<summary><b>Prefer the command line?</b></summary>
 
-If you are unable to boot or something goes completely wrong after running ``Services-Disable.bat`` for whatever reason, you can simply restore them offline by loading the registry hive and running the ``Services-Enable.bat`` script. This requires an already installed dual-boot, Windows recovery environment or Windows setup.
+```bat
+:: Build scripts from an INI file and auto-fix missing dependencies
+python service_list_builder\main.py --config student_minimal.ini --auto-resolve
 
-1. Open the ``Services-Enable.bat`` script in a text editor and change the ``DRIVE_LETTER`` variable to the partition in which the problematic Windows installation is installed to (be careful not to use the wrong drive letter if multiple dual-boots are configured)
+:: Build and apply immediately (requires Administrator)
+python service_list_builder\main.py --config student_minimal.ini --auto-resolve --apply
 
-    - If you are in WinRE or Windows setup, you can use notepad's ``File -> Open...`` dialog by typing ``notepad`` in CMD to browse the file system
+:: Restore your original Windows baseline
+python service_list_builder\main.py --restore-baseline --apply
 
-2. Run the script with NSudo
+:: Inspect a service's full dependency tree
+python service_list_builder\main.py --get-dependencies WlanSvc --kernel-mode
+```
 
-    - If you are using WinRE or Windows setup, NSudo may not open and running the script directly (without NSudo) may be sufficient due to already elevated privileges
+</details>
 
-3. Now that the services should be restored, boot to the operating system. Don't forget to change the ``DRIVE_LETTER`` variable back to it's default value
+---
 
-## Debugging Services
+## Offline Recovery (WinRE)
 
-Often while experimenting, some specific functionality might be broken after running the ``Services-Disable.bat`` script but works as intended after running the ``Services-Enable.bat`` script. If the functionality is still broken after enabling services, then the problem is not related to services.
+If Windows refuses to boot after an aggressive strip, boot into **Windows Recovery Environment (WinRE)** and open Command Prompt. Open `Services-Restore-Baseline.bat` in Notepad, change `DRIVE_LETTER=C` to whichever drive letter holds your Windows install if it isn't `C:`, save, and run the script directly. It loads the offline `SYSTEM` and `SOFTWARE` hives, restores every service and driver, unloads the hives cleanly, and gets you back to the desktop.
 
-As a short-term and temporary solution, you can simply run ``Services-Enable.bat``, do whatever you are trying to do, then run ``Services-Disable.bat`` again (that's the idea of having toggle scripts!). For a long-term solution, you need to find out what services are required for the functionality using the systematic methodology below. Once you have found which services are a dependency of the given functionality, you can update your ``lists.ini`` and/or ``Services-Disable.bat`` script.
+---
 
-### Methodology
+## Credits & License
 
-> [!IMPORTANT]
-> The methodology is only applicable to scripts built with service-list-builder v1.0.0 and above.
+Huge credit to **[valleyofdoom](https://github.com/valleyofdoom)** for creating the original **[service-list-builder](https://github.com/valleyofdoom/service-list-builder)** and the `lists.ini` whitelist + `NSudo` + offline WinRE methodology that made this project possible. Also credit to **[M2Team](https://github.com/M2Team/NSudo)** for `NSudoLG.exe`.
 
-1. If you haven't disabled services at this stage, run the ``Services-Disable.bat`` script
-
-2. Create a new script named ``Debug-Services.bat``
-
-3. Create a text file named ``dependencies.txt``
-
-4. Open the ``Services-Enable.bat`` and ``Debug-Services.bat`` scripts in a text editor
-
-5. In the ``Services-Enable.bat`` script, copy all the lines from the start of the script until and including the ``reg query`` command into the ``Debug-Services.bat`` script. The lines that rename binaries (if you have any) must also be copied. These lines begin with ``REN``
-
-6. If you have any lines that change the ``LowerFilters`` and/or ``UpperFilters`` registry keys, you will need to handle those first, otherwise, you can continue to step 7 if you don't have any. Copy those lines and the line that changes the ``Start`` value for each driver inside the filter to the ``Debug-Services.bat`` script. The null terminator character (``\0``) is not part of the driver name (e.g. ``\0iorate`` is ``iorate``).
-
-    <details>
-
-    <summary>Example</summary>
-
-    - An example of what the filters part of the ``Services-Enable.bat`` script could look like:
-
-        ```bat
-        reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e967-e325-11ce-bfc1-08002be10318}" /v "LowerFilters" /t REG_MULTI_SZ /d "EhStorClass" /f
-        reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\Class\{71a27cdd-812a-11d0-bec7-08002be2092f}" /v "LowerFilters" /t REG_MULTI_SZ /d "fvevol\0iorate\0rdyboost" /f
-        ...
-        ```
-
-    - The lines that must be copied to the ``Debug-Services.bat`` script:
-
-        ```bat
-        reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e967-e325-11ce-bfc1-08002be10318}" /v "LowerFilters" /t REG_MULTI_SZ /d "EhStorClass" /f
-        reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\Class\{71a27cdd-812a-11d0-bec7-08002be2092f}" /v "LowerFilters" /t REG_MULTI_SZ /d "fvevol\0iorate\0rdyboost" /f
-        reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\EhStorClass" /v "Start" /t REG_DWORD /d "0" /f
-        reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\fvevol" /v "Start" /t REG_DWORD /d "0" /f
-        reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\iorate" /v "Start" /t REG_DWORD /d "0" /f
-        reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\rdyboost" /v "Start" /t REG_DWORD /d "0" /f
-        ```
-
-    </details>
-
-7. Copy the lines that enable the next 10 services from the ``Services-Enable.bat`` script to the ``Debug-Services.bat`` script
-
-8. Run the ``Debug-Services.bat`` script with NSudo and restart your PC
-
-9. Test the functionality. If it is **NOT** working then return to step 7, otherwise, continue to step 10
-
-10. Disable the last 10 services in the ``Debug-Services.bat`` individually by changing the start value to 4 then restart your PC. Keep repeating until the functionality breaks again. When it breaks, continue to step 11
-
-11. Now that you have identified which service breaks the functionality, try to re-enable it. If you can reproduce the functionality breaking while the service is disabled and works with it enabled a few times, then make a note of this service in ``dependencies.txt`` and continue to the next step
-
-12. Delete ``Debug-Services.bat`` as it is no longer required
-
-13. The service's dependencies must also be enabled if there are any. [service-list-builder](https://github.com/valleyofdoom/service-list-builder) can be used to get the entire dependency tree for a given service with the command below. Note every dependency that appears in the output to ``dependencies.txt``
-
-    ```bat
-    service-list-builder.exe --kernel-mode --get-dependencies <service>
-    ```
-
-14. For each service that you noted down in ``dependencies.txt``, get the default start value for it from the ``Services-Enable.bat`` script and change the start value for the service in the ``Services-Disable.bat`` script. Run the ``Services-Disable.bat`` script with NSudo to check whether the functionality is working. If it is not working, return to step 1 and repeat the entire process with the newly edited/latest ``Services-Disable.bat`` script, otherwise, continue to step 15. This is because a service that is required for the functionality might not have any service dependencies
-
-15. At this stage, your functionality should be working after running the ``Services-Disable.bat`` script. Now you can update your ``lists.ini`` with everything that you noted in ``dependencies.txt`` for the future
+Licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for details.
